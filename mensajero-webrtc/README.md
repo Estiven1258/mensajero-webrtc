@@ -54,7 +54,7 @@ Cuando los tres servicios estén en estado *healthy*:
 1. Abre `http://localhost:3001` en un navegador y `http://localhost:3002` en otro (o dos pestañas por nodo para 4 participantes).
 2. Escribe un nombre y la misma sala → **Entrar**. Aparece la lista de participantes con su estado (conectando / conectado).
 3. **Chat:** escribe y envía. **Archivos:** elige destinatario, selecciona un archivo y *Enviar archivo* (barra de progreso; imágenes, audio y video se pueden reproducir al recibirse).
-4. **📞 Iniciar llamada** pide permiso de cámara y micrófono. Luego: silenciar, apagar cámara, **🖥 Compartir pantalla** y **📵 Colgar**.
+4. Iniciar llamada** pide permiso de cámara y micrófono. Luego: silenciar, apagar cámara, Compartir pantalla y  Colgar.
 5. Errores que la interfaz muestra: permiso denegado, cámara no encontrada, participante desconectado, archivo interrumpido, sala llena.
 
 ## Estructura
