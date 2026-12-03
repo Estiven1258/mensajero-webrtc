@@ -1,0 +1,37 @@
+@startuml 02-despliegue
+title Diagrama de despliegue — dos nodos Docker, proxy HTTPS y navegadores
+node "Equipo anfitrión (Docker Engine)" as HOST {
+  node "Red Docker 'red-mensajero' (bridge, DNS interno)" as NET {
+    node "contenedor nodo1" as N1 {
+      artifact "Node.js 22 + server.js\n:3000" as S1
+    }
+    node "contenedor nodo2" as N2 {
+      artifact "Node.js 22 + server.js\n:3000" as S2
+    }
+    node "contenedor proxy (Caddy)" as PX {
+      artifact "HTTPS :8443 -> nodo1:3000\nHTTPS :8444 -> nodo2:3000" as C
+    }
+    node "contenedor coturn (opcional)" as TURN {
+      artifact "STUN/TURN :3478" as T
+    }
+  }
+}
+node "Navegador A" as BA
+node "Navegador B" as BB
+node "Navegador C/D (otros equipos)" as BC
+
+S1 <--> S2 : WebSocket ws://nodo2:3000/federation\n(TCP 3000, nombre DNS)
+BA --> C : HTTPS + WSS  TCP 8443
+BB --> C : HTTPS + WSS  TCP 8444
+BC --> C : HTTPS + WSS  TCP 8443/8444
+C --> S1 : HTTP/WS TCP 3000
+C --> S2 : HTTP/WS TCP 3000
+BA <..> BB : WebRTC (SRTP / SCTP-DTLS)\nUDP puertos efímeros (ICE)
+BA ..> T : STUN/TURN UDP/TCP 3478
+BB ..> T : STUN/TURN UDP/TCP 3478
+note bottom of HOST
+  Puertos publicados en el anfitrión:
+  3001->nodo1, 3002->nodo2 (acceso directo / consola),
+  8443/8444 (HTTPS), 3478 y 49160-49200/udp (TURN)
+end note
+@enduml

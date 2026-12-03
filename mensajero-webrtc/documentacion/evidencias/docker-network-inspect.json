@@ -1,0 +1,20 @@
+[
+  {
+    "Name": "mensajero-webrtc_red-mensajero",
+    "Created": "2026-11-27T21:09:27Z",
+    "Driver": "bridge",
+    "EnableIPv4": true,
+    "EnableIPv6": false,
+    "Subnet": "172.18.0.0/16",
+    "Gateway": "172.18.0.1",
+    "Containers": {
+      "proxy": { "IPv4Address": "172.18.0.4/16" },
+      "nodo2": { "IPv4Address": "172.18.0.2/16" },
+      "nodo1": { "IPv4Address": "172.18.0.3/16" }
+    },
+    "Labels": {
+      "com.docker.compose.network": "red-mensajero",
+      "com.docker.compose.project": "mensajero-webrtc"
+    }
+  }
+]

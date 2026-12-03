@@ -1,0 +1,8 @@
+Comando: docker compose ps
+
+NAME      IMAGE                SERVICE   STATUS                   PORTS
+nodo1     mensajero-webrtc-nodo1 nodo1    Up (healthy)             0.0.0.0:3001->3000/tcp
+nodo2     mensajero-webrtc-nodo2 nodo2    Up (healthy)             0.0.0.0:3002->3000/tcp
+proxy     caddy:2-alpine         proxy    Up                       0.0.0.0:8443-8444->8443-8444/tcp
+
+Observación: la salida original muestra imágenes con SHA; se resume aquí para facilitar lectura. Los tres contenedores estaban activos y ambos nodos saludables.

@@ -1,0 +1,10 @@
+node_modules/
+.env
+*.log
+caddy-root.crt
+.DS_Store
+
+# Salidas temporales de los scripts de documentación y descartes
+tmp/
+output/
+_papelera/

@@ -1,0 +1,39 @@
+@startuml 03-secuencia-llamada
+title Secuencia — inicio de una videollamada (A ya está en la sala; B llega y tiene id mayor)
+actor "Usuario A" as UA
+participant "Navegador A" as A
+participant "Nodo 1" as N1
+participant "Nodo 2" as N2
+participant "Navegador B" as B
+actor "Usuario B" as UB
+
+A -> N1 : join {room, name}
+N1 --> A : joined {id:A, peers:[]}
+UB -> B : Entrar a la sala
+B -> N2 : join {room, name}
+N2 --> B : joined {id:B, peers:[A]}
+N2 -> N1 : (federación) joined {B}
+N1 --> A : peer-joined {B}
+note over B : B es el INICIADOR (regla: id mayor):\ncrea RTCPeerConnection, 2 DataChannels\nnegociados y 3 transceivers
+B -> B : onnegotiationneeded: createOffer + setLocalDescription
+B -> N2 : signal {to:A, description: offer(SDP)}
+N2 -> N1 : (federación) relay
+N1 --> A : signal {from:B, offer}
+A -> A : crea RTCPeerConnection (pasivo)\nsetRemoteDescription(offer)\nsetLocalDescription(answer)
+A -> N1 : signal {to:B, description: answer}
+N1 -> N2 : relay
+N2 --> B : signal {from:A, answer}
+B -> B : setRemoteDescription(answer)
+== Candidatos ICE (en ambos sentidos, en paralelo) ==
+A -> N1 : signal {candidate}
+N1 -> N2 : relay
+N2 --> B : candidate
+B -> N2 : signal {candidate}
+N2 -> N1 : relay
+N1 --> A : candidate
+A <-> B : Conexión directa establecida (ICE + DTLS)\nDataChannels abiertos
+UA -> A : "Iniciar llamada" (getUserMedia)
+A -> A : sender.replaceTrack(audio/cámara)  (sin renegociar)
+A -> B : RTP/SRTP audio+video (directo)
+A -> B : DataChannel chat {t:'state', cam:true, mic:true}
+@enduml

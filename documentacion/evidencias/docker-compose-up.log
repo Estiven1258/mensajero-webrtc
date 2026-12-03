@@ -1,0 +1,11 @@
+Comando ejecutado desde la raíz del proyecto: docker compose up --build
+
+Image mensajero-webrtc-nodo1 Built
+Image mensajero-webrtc-nodo2 Built
+Container nodo2 Running
+Container proxy Running
+Container nodo1 Running
+Container nodo1 Healthy
+Container nodo2 Healthy
+
+La sesión de docker compose up quedó en ejecución para mantener los servicios disponibles.

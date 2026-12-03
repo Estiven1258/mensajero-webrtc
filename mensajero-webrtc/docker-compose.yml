@@ -1,0 +1,92 @@
+# Mensajero WebRTC — dos nodos (contenedores) en una red virtual + proxy HTTPS.
+#   docker compose up --build            (nodos + proxy)
+#   docker compose --profile turn up -d  (además, un servidor TURN opcional)
+name: mensajero-webrtc
+
+x-nodo: &nodo
+  build: ./app
+  restart: unless-stopped
+  networks: [red-mensajero]
+  environment: &nodo-env
+    PORT: "3000"
+    FEDERATION_TOKEN: ${FEDERATION_TOKEN:-cambia-este-token}
+    MAX_ROOM: ${MAX_ROOM:-8}
+    STUN_URLS: ${STUN_URLS:-stun:stun.l.google.com:19302}
+    TURN_URL: ${TURN_URL:-}
+    TURN_USER: ${TURN_USER:-lab}
+    TURN_PASS: ${TURN_PASS:-lab-secret}
+  healthcheck:
+    test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+    interval: 10s
+    timeout: 3s
+    retries: 5
+    start_period: 5s
+
+services:
+  nodo1:
+    <<: *nodo
+    container_name: nodo1
+    hostname: nodo1
+    environment:
+      <<: *nodo-env
+      NODE_ID: nodo1
+      PEER_ID: nodo2
+      PEER_URL: ws://nodo2:3000/federation   # se resuelve por el DNS interno de Docker, no por IP
+    ports:
+      - "3001:3000"   # acceso directo (http://localhost:3001) y para wscat/curl en la Fase 2
+
+  nodo2:
+    <<: *nodo
+    container_name: nodo2
+    hostname: nodo2
+    environment:
+      <<: *nodo-env
+      NODE_ID: nodo2
+      PEER_ID: nodo1
+      PEER_URL: ws://nodo1:3000/federation
+    ports:
+      - "3002:3000"
+
+  # Pasarela HTTPS: los navegadores de OTROS equipos solo pueden usar cámara/micrófono bajo HTTPS.
+  proxy:
+    image: caddy:2-alpine
+    container_name: proxy
+    restart: unless-stopped
+    networks: [red-mensajero]
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
+    ports:
+      - "8443:8443"   # https://<PUBLIC_HOST>:8443 -> nodo1
+      - "8444:8444"   # https://<PUBLIC_HOST>:8444 -> nodo2
+    volumes:
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      nodo1: { condition: service_healthy }
+      nodo2: { condition: service_healthy }
+
+  # OPCIONAL: solo hace falta si los participantes están en redes distintas (NAT estrictos).
+  # Para usarlo: define TURN_URL=turn:<IP-del-anfitrión>:3478 en .env y arranca con --profile turn.
+  coturn:
+    profiles: ["turn"]
+    image: coturn/coturn:4.6
+    container_name: coturn
+    restart: unless-stopped
+    networks: [red-mensajero]
+    command: >
+      -n --log-file=stdout --no-cli --fingerprint --lt-cred-mech
+      --realm=utp.lab --user=${TURN_USER:-lab}:${TURN_PASS:-lab-secret}
+      --listening-port=3478 --min-port=49160 --max-port=49200
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+      - "49160-49200:49160-49200/udp"
+
+networks:
+  red-mensajero:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:

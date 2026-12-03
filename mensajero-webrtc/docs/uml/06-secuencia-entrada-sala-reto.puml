@@ -1,0 +1,28 @@
+@startuml 06-secuencia-entrada-sala-reto
+title RETO — un participante (D) entra a una sala con A, B y C (malla de 4)
+participant "D" as D
+participant "Nodo (de D)" as N
+participant "A" as A
+participant "B" as B
+participant "C" as C
+
+D -> N : join {room, name}
+N --> D : joined {id:D, peers:[A,B,C]}
+N --> A : peer-joined {D}
+N --> B : peer-joined {D}
+N --> C : peer-joined {D}
+note over D : Por cada par inicia el de id MAYOR\n(regla determinista; evita bloqueos si dos entran a la vez)
+par
+  D -> A : signal offer / answer / ICE  (vía nodo, y federación si A está en el otro nodo)
+else
+  D -> B : signal offer / answer / ICE
+else
+  D -> C : signal offer / answer / ICE
+end
+note over A,D : Resultado: 6 conexiones RTCPeerConnection en total.\nCada participante sube su video 3 veces (control de bitrate).
+D -> N : (más tarde) leave
+N --> A : peer-left {D}
+N --> B : peer-left {D}
+N --> C : peer-left {D}
+note over A,C : Cada uno cierra su RTCPeerConnection con D;\nla llamada sigue entre A, B y C.
+@enduml

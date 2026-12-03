@@ -1,0 +1,9 @@
+Extracto real de los logs al reiniciar los contenedores el 3 de diciembre de 2026:
+
+nodo1 | 2026-12-03T08:38:17.373Z [nodo1] escuchando en :3000 (peer nodo2 en ws://nodo2:3000/federation)
+nodo1 | 2026-12-03T08:38:17.392Z [nodo1] conectado a ws://nodo2:3000/federation
+nodo1 | 2026-12-03T08:38:17.394Z [nodo1] enlace de federación activo con nodo2
+nodo2 | 2026-12-03T08:38:17.375Z [nodo2] escuchando en :3000 (peer nodo1 en ws://nodo1:3000/federation)
+nodo2 | 2026-12-03T08:38:17.394Z [nodo2] enlace de federación activo con nodo1
+
+Comando usado para consultar los logs: docker compose logs --tail 40 nodo1 nodo2

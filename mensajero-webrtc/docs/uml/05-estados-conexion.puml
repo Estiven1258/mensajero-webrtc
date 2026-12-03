@@ -1,0 +1,14 @@
+@startuml 05-estados-conexion
+title Estados de la conexión con un participante
+[*] --> Nuevo : peer-joined / joined
+Nuevo --> Conectando : oferta/respuesta + ICE
+Conectando --> Conectado : connectionState=connected\nDataChannel 'chat' abierto
+Conectando --> Fallida : connectionState=failed
+Conectado --> Desconectado : connectionState=disconnected
+Desconectado --> Conectado : red se recupera
+Desconectado --> Fallida : timeout ICE
+Fallida --> Conectando : pc.restartIce()
+Conectado --> Cerrado : peer-left / colgar sala
+Fallida --> Cerrado : peer-left
+Cerrado --> [*]
+@enduml
