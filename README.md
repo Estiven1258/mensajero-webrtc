@@ -1,95 +1,119 @@
-# Mensajero WebRTC — Laboratorio de Sistemas Distribuidos (UTP)
+# Mensajero WebRTC
 
-Mensajero con **dos nodos en contenedores Docker** conectados por una red virtual. Permite videollamada, chat y envío de archivos entre navegadores, y además incluye el **RETO**: videollamada grupal (malla, 4+ participantes) y pantalla compartida.
+Laboratorio de Sistemas Distribuidos, Universidad Tecnológica de Pereira.
+Estudiante: Estiven Muñoz Montoya. Docente: Felipe Gutiérrez Isaza.
+
+Mensajero web que corre en dos nodos (contenedores Docker) conectados por una red virtual. Permite chat, videollamada y envío de archivos entre navegadores. También incluye el RETO: videollamada grupal de 4 o más participantes en malla y pantalla compartida.
 
 ## Requisitos
-- Docker Desktop (Windows/macOS) o Docker Engine + plugin Compose (Linux). Versión de Compose ≥ 2.20.
-- Un navegador moderno (Chrome, Edge o Firefox) con cámara y micrófono.
-- Para pruebas de consola (Fase 2): Node.js ≥ 20 (opcional, también se puede usar `npx wscat`).
 
-## Ejecutar
+- Docker Desktop (Windows o macOS) o Docker Engine con Compose en Linux. Compose 2.20 o superior.
+- Navegador Chrome, Edge o Firefox con cámara y micrófono.
+- Node.js 20 o superior, solo para las pruebas por consola.
+
+## Ejecución
+
 ```bash
-cp .env.example .env        # opcional: ajusta PUBLIC_HOST si usarás otros equipos
-docker compose up --build   # levanta nodo1, nodo2 y el proxy HTTPS
+cp .env.example .env
+docker compose up --build
 ```
-Cuando los tres servicios estén en estado *healthy*:
 
-| Qué | URL |
+El primer comando es opcional; sirve para cambiar `PUBLIC_HOST` si se va a entrar desde otros equipos. Cuando los servicios estén en estado healthy, la aplicación queda disponible en:
+
+| Acceso | Dirección |
 |---|---|
-| Nodo 1, directo (solo en tu equipo) | http://localhost:3001 |
-| Nodo 2, directo (solo en tu equipo) | http://localhost:3002 |
-| Nodo 1 por HTTPS (otros equipos) | https://PUBLIC_HOST:8443 |
-| Nodo 2 por HTTPS (otros equipos) | https://PUBLIC_HOST:8444 |
+| Nodo 1 en el mismo equipo | http://localhost:3001 |
+| Nodo 2 en el mismo equipo | http://localhost:3002 |
+| Nodo 1 desde otro equipo | https://PUBLIC_HOST:8443 |
+| Nodo 2 desde otro equipo | https://PUBLIC_HOST:8444 |
 | Estado de un nodo | http://localhost:3001/health |
 
-`localhost` es un *contexto seguro*: cámara y micrófono funcionan sin HTTPS. Desde **otro equipo** hay que usar HTTPS (puertos 8443/8444); el navegador mostrará una advertencia por el certificado de la CA interna de Caddy: acepta la excepción, o instala el certificado raíz con
-`docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./caddy-root.crt`.
+En `localhost` la cámara y el micrófono funcionan sin HTTPS. Desde otro equipo hay que entrar por los puertos 8443 u 8444. El navegador muestra una advertencia porque el certificado lo genera Caddy de forma local; se puede aceptar la excepción o instalar el certificado raíz con:
 
-### Puertos usados
+```bash
+docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt ./caddy-root.crt
+```
+
+### Puertos
+
 | Puerto | Servicio | Protocolo |
 |---|---|---|
-| 3000 (interno) | servidor de señalización de cada nodo | HTTP + WebSocket |
-| 3001 / 3002 | publicación de nodo1 / nodo2 | HTTP + WebSocket |
-| 8443 / 8444 | proxy HTTPS hacia nodo1 / nodo2 | HTTPS + WSS |
-| 3478 y 49160-49200/udp | coturn (solo con `--profile turn`) | STUN/TURN |
-| UDP efímeros | tráfico WebRTC directo entre navegadores | SRTP / DTLS-SCTP |
+| 3000 (interno) | Servidor de señalización de cada nodo | HTTP y WebSocket |
+| 3001 y 3002 | Publicación de nodo1 y nodo2 | HTTP y WebSocket |
+| 8443 y 8444 | Proxy HTTPS hacia nodo1 y nodo2 | HTTPS y WSS |
+| 3478 y 49160-49200/udp | Coturn, solo con `--profile turn` | STUN y TURN |
+| UDP efímeros | Tráfico WebRTC entre navegadores | SRTP y DTLS-SCTP |
 
-## Probar la Fase 2 (sin interfaz gráfica)
-1. `docker compose up --build` y verifica el enlace: `curl localhost:3001/health` debe mostrar `"links":["nodo2"]`.
-2. Prueba automática (un cliente en cada nodo):
-   `docker compose exec nodo1 node scripts/prueba-federacion.js ws://nodo1:3000/ws ws://nodo2:3000/ws`
-3. Prueba manual con dos consolas (mensajes visibles en los logs de ambos nodos):
+## Pruebas de la Fase 2 (sin interfaz)
+
+1. Levantar los servicios con `docker compose up --build` y revisar el enlace entre nodos con `curl localhost:3001/health`. La respuesta debe incluir `"links":["nodo2"]`.
+2. Prueba automática con un cliente en cada nodo:
    ```bash
-   # consola 1                                   # consola 2
-   npx wscat -c ws://localhost:3001/ws            npx wscat -c ws://localhost:3002/ws
-   > {"type":"join","room":"sala1","name":"ana"}  > {"type":"join","room":"sala1","name":"beto"}
-   > {"type":"chat","text":"hola desde nodo1"}
+   docker compose exec nodo1 node scripts/prueba-federacion.js ws://nodo1:3000/ws ws://nodo2:3000/ws
    ```
-   o con el script incluido: `node app/scripts/cliente-consola.js ws://localhost:3001/ws ana sala1` (requiere `npm install` en `app/`).
-4. Ver los logs: `docker compose logs -f nodo1 nodo2` (se ven `join`, `chat`, `signal ... vía nodo2`, `relay ...`).
-5. Pruebas de integración del cliente WebRTC (par con archivos de 25 MB, malla de 4 en los dos nodos, glare): con los nodos arriba, `cd app && npm install && npm run test:webrtc`.
-6. Comprobar que los nodos se encuentran **por nombre**: `docker compose exec nodo1 sh -c "getent hosts nodo2"`.
+3. Prueba manual con dos consolas. Los mensajes se ven en los logs de los dos nodos.
+   ```bash
+   # consola 1
+   npx wscat -c ws://localhost:3001/ws
+   > {"type":"join","room":"sala1","name":"ana"}
+   > {"type":"chat","text":"hola desde nodo1"}
 
-## Usar la aplicación
-1. Abre `http://localhost:3001` en un navegador y `http://localhost:3002` en otro (o dos pestañas por nodo para 4 participantes).
-2. Escribe un nombre y la misma sala → **Entrar**. Aparece la lista de participantes con su estado (conectando / conectado).
-3. **Chat:** escribe y envía. **Archivos:** elige destinatario, selecciona un archivo y *Enviar archivo* (barra de progreso; imágenes, audio y video se pueden reproducir al recibirse).
-4. **📞 Iniciar llamada** pide permiso de cámara y micrófono. Luego: silenciar, apagar cámara, **🖥 Compartir pantalla** y **📵 Colgar**.
-5. Errores que la interfaz muestra: permiso denegado, cámara no encontrada, participante desconectado, archivo interrumpido, sala llena.
+   # consola 2
+   npx wscat -c ws://localhost:3002/ws
+   > {"type":"join","room":"sala1","name":"beto"}
+   ```
+   También se puede usar el cliente incluido (requiere `npm install` en `app/`):
+   `node app/scripts/cliente-consola.js ws://localhost:3001/ws ana sala1`
+4. Ver los logs: `docker compose logs -f nodo1 nodo2`.
+5. Pruebas de integración WebRTC (archivos de 25 MB entre dos, malla de 4 y glare), con los nodos arriba:
+   `cd app && npm install && npm run test:webrtc`
+6. Comprobar que los nodos se encuentran por nombre:
+   `docker compose exec nodo1 sh -c "getent hosts nodo2"`
 
-## Estructura
+## Uso de la aplicación
+
+1. Abrir http://localhost:3001 en un navegador y http://localhost:3002 en otro. Para 4 participantes se pueden abrir dos pestañas por nodo.
+2. Escribir un nombre y la misma sala en todos y pulsar Entrar. En la lista de participantes aparece el estado de cada uno.
+3. Chat: escribir el mensaje y pulsar Enviar. Archivos: elegir el destinatario, seleccionar el archivo y pulsar Enviar archivo. Las imágenes, audios y videos recibidos se pueden reproducir en el chat.
+4. Iniciar llamada pide permiso de cámara y micrófono. Durante la llamada están los botones Silenciar, Apagar cámara, Compartir pantalla y Colgar.
+5. La interfaz avisa cuando se niega el permiso de cámara, no se encuentra la cámara, un participante se desconecta, un archivo se interrumpe o la sala está llena.
+
+El paso a paso con capturas está en el manual de usuario.
+
+## Estructura del repositorio
+
 ```
-app/src/server.js        servidor de señalización (salas, mensajes dirigidos, federación entre nodos)
-app/public/              interfaz web: index.html, style.css, js/{app,signaling,peer,files}.js
-app/scripts/             cliente de consola y prueba automática de federación
-app/test/                pruebas de integración WebRTC (Node + @roamhq/wrtc)
-proxy/Caddyfile          proxy HTTPS
-docker-compose.yml       nodos, red, proxy, coturn opcional
-docs/uml/                fuentes PlantUML (componentes, despliegue, secuencias, estados)
-entrega/                 PDFs entregables: informe de investigación, documento final y referencias
-documentacion/           evidencias, capturas de pruebas y del manual, y scripts que generan el documento final
-BITACORA.md              bitácora de trabajo
+app/src/server.js     servidor de señalización: salas, mensajes dirigidos y federación entre nodos
+app/public/           interfaz web: index.html, style.css y js/ (app, signaling, peer, files)
+app/scripts/          cliente de consola y prueba de federación
+app/test/             pruebas de integración WebRTC
+proxy/Caddyfile       proxy HTTPS
+docker-compose.yml    nodos, red, proxy y coturn opcional
+docs/uml/             diagramas PlantUML
+entrega/              informe de investigación, documento final y referencias
+documentacion/        manuales, evidencias, capturas y scripts del documento final
+BITACORA.md           bitácora de trabajo
 ```
 
 ## Problemas conocidos
-- Las salas y miembros viven en memoria: si un nodo se reinicia se pierden sus participantes (los navegadores deben reentrar).
-- Malla (mesh): cada participante sube su video N-1 veces; recomendado hasta 4–6 participantes. El bitrate se reduce automáticamente al crecer la sala.
-- Los archivos recibidos se guardan en memoria hasta terminar (límite configurado: 200 MB).
-- Entre redes distintas con NAT estrictos hace falta TURN (`--profile turn` + `TURN_URL` en `.env`).
-- Safari puede requerir un toque en la pantalla para reproducir audio remoto.
 
-## Créditos y uso de IA
-Uso de asistentes de IA declarado en `BITACORA.md`, según las reglas del laboratorio.
+- Las salas se guardan en memoria. Si un nodo se reinicia, los participantes deben volver a entrar.
+- En malla cada participante envía su video a todos los demás, por eso se recomienda hasta 4 a 6 participantes. La tasa de bits baja automáticamente cuando crece la sala.
+- Los archivos recibidos se guardan en memoria hasta terminar. El límite es de 200 MB.
+- Entre redes distintas con NAT estricto se necesita TURN (`--profile turn` y `TURN_URL` en `.env`).
+- En Safari puede ser necesario tocar la pantalla para que suene el audio remoto.
 
-## Entrega y documentación del taller
-- Informe de investigación (10 páginas): [`entrega/Informe_de_investigacion_Mensajero.pdf`](entrega/Informe_de_investigacion_Mensajero.pdf); referencias en [`entrega/referencias.pdf`](entrega/referencias.pdf).
-- Documento final (manual técnico, manual de usuario y explicación del proyecto): [`entrega/Documento_final_Mensajero_WebRTC.pdf`](entrega/Documento_final_Mensajero_WebRTC.pdf).
-- Manual técnico: [`documentacion/MANUAL_TECNICO.pdf`](documentacion/MANUAL_TECNICO.pdf).
-- Manual de usuario: [`documentacion/MANUAL_USUARIO.pdf`](documentacion/MANUAL_USUARIO.pdf).
-- Diagramas UML editables: [`docs/uml/`](docs/uml/).
-- Bitácora: [`BITACORA.md`](BITACORA.md).
+## Documentación
+
+- Informe de investigación: [entrega/Informe_de_investigacion_Mensajero.pdf](entrega/Informe_de_investigacion_Mensajero.pdf)
+- Referencias del informe: [entrega/referencias.pdf](entrega/referencias.pdf)
+- Documento final: [entrega/Documento_final_Mensajero_WebRTC.pdf](entrega/Documento_final_Mensajero_WebRTC.pdf)
+- Manual técnico: [documentacion/MANUAL_TECNICO.pdf](documentacion/MANUAL_TECNICO.pdf)
+- Manual de usuario: [documentacion/MANUAL_USUARIO.pdf](documentacion/MANUAL_USUARIO.pdf)
+- Diagramas UML: [docs/uml/](docs/uml/)
+- Bitácora: [BITACORA.md](BITACORA.md). Ahí también está declarado el uso de herramientas de IA.
 
 ## Video de demostración
-Video de máximo 5 minutos (arranque de los dos nodos, chat, videollamada y envío de archivos de audio, video y texto):
 
-**Enlace:** [Ver video en Google Drive](https://drive.google.com/file/d/1HhXnCvpnFDviaMGKgWqrUzKiFYb8vziE/view?usp=sharing)
+Arranque de los dos nodos, chat, videollamada y envío de archivos de audio, video y texto:
+https://drive.google.com/file/d/1HhXnCvpnFDviaMGKgWqrUzKiFYb8vziE/view?usp=sharing
