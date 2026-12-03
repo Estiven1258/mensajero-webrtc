@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mensajero WebRTC · UTP</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Mensajero WebRTC</h1>
+    <div class="status">
+      <span>Nodo: <strong id="nodeLabel">…</strong></span>
+      <span id="sigState" class="pill off">sin conexión</span>
+    </div>
+  </header>
+
+  <section id="join" class="card">
+    <h2>Entrar a una sala</h2>
+    <p class="hint">Abre esta página en dos navegadores (o en los dos nodos) y entra con la misma sala.</p>
+    <form id="joinForm">
+      <label>Tu nombre <input id="name" maxlength="24" required placeholder="Ana"></label>
+      <label>Sala <input id="room" maxlength="32" pattern="[\w\-]{1,32}" required value="sala1"></label>
+      <button type="submit" class="primary">Entrar</button>
+    </form>
+    <p id="secureWarn" class="warn" hidden>⚠ Esta página no está en un contexto seguro (HTTPS o localhost): el navegador bloqueará cámara, micrófono y pantalla. Usa <code>https://…:8443</code> o <code>http://localhost:3001</code>.</p>
+  </section>
+
+  <main id="room-view" hidden>
+    <section id="stage">
+      <div id="banner" class="banner" hidden></div>
+      <div id="grid"></div>
+      <div id="controls">
+        <button id="btnCall" class="primary">📞 Iniciar llamada</button>
+        <button id="btnMic" disabled>🎤 Silenciar</button>
+        <button id="btnCam" disabled>📷 Apagar cámara</button>
+        <button id="btnShare" disabled>🖥 Compartir pantalla</button>
+        <button id="btnHang" class="danger" disabled>📵 Colgar</button>
+        <button id="btnLeave">Salir de la sala</button>
+      </div>
+    </section>
+
+    <aside id="side">
+      <h2>Participantes</h2>
+      <ul id="peers"></ul>
+      <h2>Chat</h2>
+      <div id="chatlog" aria-live="polite"></div>
+      <form id="chatForm">
+        <input id="chatInput" autocomplete="off" maxlength="2000" placeholder="Escribe un mensaje…">
+        <button type="submit">Enviar</button>
+      </form>
+      <h2>Archivos</h2>
+      <div class="filebar">
+        <select id="dest" aria-label="Destinatario"></select>
+        <input id="file" type="file">
+        <button id="btnSendFile">Enviar archivo</button>
+      </div>
+      <div id="transfers"></div>
+    </aside>
+  </main>
+
+  <div id="toasts" aria-live="assertive"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

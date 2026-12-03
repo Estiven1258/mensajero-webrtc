@@ -1,0 +1,28 @@
+@startuml 04-secuencia-archivo
+title Secuencia — envío de un archivo por fragmentos (DataChannel 'files')
+participant "Emisor" as E
+participant "RTCDataChannel\n(confiable, ordenado)" as DC
+participant "Receptor" as R
+
+E -> E : SHA-256 del archivo completo
+E -> DC : texto {t:'file-start', id, name, size, mime, sha256}
+DC -> R : file-start
+R -> R : crea búfer y barra de progreso
+loop mientras offset < size
+  alt dc.bufferedAmount > 1 MiB
+    E -> E : espera evento bufferedamountlow\n(contrapresión)
+  end
+  E -> DC : binario (fragmento de 16 KiB)
+  DC -> R : fragmento
+  R -> R : acumula, actualiza progreso
+end
+E -> DC : texto {t:'file-end', id}
+DC -> R : file-end
+R -> R : ¿bytes recibidos == size?\n¿SHA-256(Blob) == sha256?
+alt íntegro
+  R -> R : ofrece descarga / reproduce (imagen, audio, video)
+else falla
+  R -> R : muestra error de integridad
+end
+note over E,R : Si el canal se cierra a mitad de camino:\nel emisor lanza error y el receptor marca\n"transferencia interrumpida".
+@enduml

@@ -1,0 +1,42 @@
+@startuml 01-componentes
+title Diagrama de componentes — Mensajero WebRTC
+skinparam componentStyle uml2
+
+package "Navegador (cliente)" {
+  component "Interfaz web\n(index.html, app.js)" as UI
+  component "Señalización\n(signaling.js)" as SIG
+  component "Conexión entre pares\n(peer.js: RTCPeerConnection,\nperfect negotiation)" as PEER
+  component "Captura de medios\n(getUserMedia / getDisplayMedia)" as MEDIA
+  component "Chat\n(DataChannel 'chat')" as CHAT
+  component "Transferencia de archivos\n(files.js, DataChannel 'files')" as FILES
+  interface "MediaStream" as IMS
+  interface "RTCDataChannel" as IDC
+}
+
+package "Nodo (contenedor Docker)" {
+  component "Servidor HTTP estático\n(Express)" as HTTP
+  component "Servidor de señalización\n(ws, /ws)" as WS
+  component "Federación entre nodos\n(ws, /federation)" as FED
+  component "Salas y miembros\n(en memoria)" as ROOMS
+}
+
+component "Servidor STUN/TURN\n(opcional)" as STUN
+component "Otro nodo" as OTHER
+
+UI --> SIG
+UI --> MEDIA
+UI --> CHAT
+UI --> FILES
+MEDIA -- IMS
+IMS --> PEER
+CHAT -- IDC
+FILES -- IDC
+IDC --> PEER
+SIG --> PEER : mensajes {description|candidate}
+UI ..> HTTP : GET / (HTTPS)
+SIG ..> WS : WebSocket JSON
+WS --> ROOMS
+WS --> FED
+FED ..> OTHER : WebSocket entre nodos\n(por nombre de servicio)
+PEER ..> STUN : ICE (STUN/TURN)
+@enduml

@@ -1,0 +1,14 @@
+# Proxy inverso con HTTPS (certificado de una CA interna de Caddy). Reenvía también los WebSocket.
+{
+	local_certs
+}
+
+{$PUBLIC_HOST:localhost}:8443 {
+	tls internal
+	reverse_proxy nodo1:3000
+}
+
+{$PUBLIC_HOST:localhost}:8444 {
+	tls internal
+	reverse_proxy nodo2:3000
+}
